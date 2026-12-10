@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘숙제 설정</title>
+<style>
+  :root { --coral:#F2663C; --mint:#36B37E; --sky:#3B82C4; --grape:#7A5AF0; --bg:#FFF8F2; --ink:#2B2740; --gray:#8A82A6; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:var(--bg); color:var(--ink); padding:16px 14px 80px; }
+  h1 { font-size:26px; margin:4px 0 2px; color:var(--coral); }
+  .sub { color:var(--gray); font-size:14px; margin-bottom:14px; }
+  .card { background:#fff; border-radius:16px; padding:14px; margin:12px 0; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  .title { font-weight:800; color:var(--coral); font-size:17px; margin-bottom:10px; }
+  label { display:block; font-weight:700; margin:10px 0 4px; }
+  .hint { color:var(--gray); font-size:13px; margin:2px 0 6px; }
+  input[type=text],input[type=password],input[type=number],input[type=time],textarea,select {
+    width:100%; padding:11px; border:1px solid #ddd; border-radius:10px; font-size:16px; background:#fff; color:var(--ink); }
+  textarea { min-height:90px; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:8px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; font-size:15px; cursor:pointer; user-select:none; }
+  .chip.on { background:var(--grape); color:#fff; border-color:var(--grape); }
+  .step { display:flex; align-items:center; gap:6px; margin:4px 0; }
+  .step .nm { flex:1; }
+  .step button { width:40px; height:40px; border-radius:10px; border:none; background:#eee; font-size:22px; cursor:pointer; }
+  .step input { width:70px; text-align:center; }
+  .sw { display:flex; align-items:center; justify-content:space-between; margin:8px 0; }
+  .toggle { width:52px; height:30px; border-radius:999px; background:#ccc; position:relative; cursor:pointer; flex:none; transition:.15s; }
+  .toggle.on { background:var(--mint); }
+  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:.15s; }
+  .toggle.on::after { left:25px; }
+  .range { width:100%; }
+  .qt { background:#F6F1FF; border-radius:12px; padding:10px; margin:8px 0; }
+  .save { position:fixed; left:0; right:0; bottom:0; padding:12px 14px; background:linear-gradient(transparent,var(--bg) 25%); }
+  .save button { width:100%; height:56px; border:none; border-radius:16px; background:var(--mint); color:#fff; font-size:19px; font-weight:800; cursor:pointer; }
+  .save button:disabled { background:#bbb; }
+  .del { background:none; border:none; color:var(--coral); font-size:18px; cursor:pointer; }
+  .msg { text-align:center; font-size:14px; padding:6px; border-radius:10px; margin-top:8px; }
+  .ok { background:#E7F7EE; color:#1E8E5A; } .err { background:#FFECEC; color:#D03B3B; }
+  small.tok { color:var(--gray); }
+</style>
+</head>
+<body>
+<h1>오늘숙제 설정</h1>
+<div class="sub">여기서 바꾸고 <b>저장</b>하면, 그 딸 폰 앱이 다음에 켜질 때 받아 적용돼요.</div>
+
+<div class="card">
+  <div class="title">누구 설정을 바꿀까요?</div>
+  <div class="chips" id="slotSel"></div>
+  <div class="hint">큰딸·작은딸 설정은 따로 저장돼요. 바꾸려는 딸을 먼저 고르세요.</div>
+</div>
+
+<div class="card">
+  <div class="title">🔑 깃허브 연결 (처음 한 번)</div>
+  <div class="hint">아빠 깃허브 토큰이에요. 한 번 넣으면 이 폰 브라우저에 저장돼서 다시 안 넣어도 돼요.</div>
+  <input type="password" id="token" placeholder="ghp_... 토큰 붙여넣기">
+  <div class="row" style="margin-top:8px">
+    <button class="chip" onclick="saveToken()">토큰 저장</button>
+    <button class="chip" onclick="loadCurrent()">현재 설정 불러오기</button>
+  </div>
+  <div id="tokmsg"></div>
+</div>
+
+<div class="card">
+  <div class="title">아이 / 난이도</div>
+  <label>학년</label>
+  <div class="chips" id="grade"></div>
+  <label>수학 단원</label>
+  <select id="mathUnit"><option value="-1">📅 자동 (날짜에 맞게)</option></select>
+  <label>난이도</label>
+  <div class="chips" id="level"></div>
+  <label>통과 기준: 평균 <span id="passLbl">80</span>점 이상</label>
+  <input type="range" class="range" id="passScore" min="50" max="100" step="5" value="80" oninput="passLbl.textContent=this.value">
+</div>
+
+<div class="card">
+  <div class="title">하루 할 양</div>
+  <div class="sw"><span>요일마다 다르게</span><div class="toggle" id="byDay" onclick="toggleByDay()"></div></div>
+  <div id="defAmt">
+    <div class="step"><span class="nm">수학 문제</span><button onclick="bump('m',-1)">−</button><input type="number" id="m" value="10"><button onclick="bump('m',1)">＋</button></div>
+    <div class="step"><span class="nm">영어 단어</span><button onclick="bump('e',-1)">−</button><input type="number" id="e" value="10"><button onclick="bump('e',1)">＋</button></div>
+    <div class="step"><span class="nm">국어</span><button onclick="bump('d',-1)">−</button><input type="number" id="d" value="10"><button onclick="bump('d',1)">＋</button></div>
+  </div>
+  <div id="dayAmt" style="display:none">
+    <div class="hint">요일을 눌러 그 요일 양을 정해요. 세 과목 다 0이면 그날은 쉬어요.</div>
+    <div class="chips" id="dayTabs"></div>
+    <div id="dayFields"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="title">🔤 영어 쓰기</div>
+  <div class="hint">영어 단어를 직접 타이핑하는 문제예요. 저학년은 그림·듣기로 고르기만 해요.</div>
+  <label>쓰기 시작 학년</label>
+  <div class="chips" id="writeFrom"></div>
+  <label>쓰기 비율: 영어 문제 중 <span id="ratioLbl">50</span>%가 쓰기</label>
+  <input type="range" class="range" id="writeRatio" min="0" max="100" step="10" value="50" oninput="ratioLbl.textContent=this.value">
+</div>
+
+<div class="card">
+  <div class="title">시간 / 잠금</div>
+  <label>숙제 알림·잠금 시작</label>
+  <input type="time" id="remind" value="18:30">
+  <label>안 했으면 부모님께 문자</label>
+  <input type="time" id="check" value="19:00">
+  <div class="sw" style="margin-top:12px"><span>숙제 전 잠금 켜기</span><div class="toggle on" id="lockEnabled" onclick="tog(this)"></div></div>
+  <div class="sw"><span>설정·앱 설치 화면도 잠금</span><div class="toggle on" id="lockSettings" onclick="tog(this)"></div></div>
+  <div class="sw"><span>숙제 끝내면 바로 잠금 해제</span><div class="toggle on" id="autoUnlock" onclick="tog(this)"></div></div>
+</div>
+
+<div class="card">
+  <div class="title">🌙 사용 금지 시간</div>
+  <div class="hint">이 시간엔 숙제를 했어도 잠길 앱을 못 써요. 전화·문자는 돼요. 자정을 넘겨도 돼요.</div>
+  <div id="quiets"></div>
+  <button class="chip" onclick="addQuiet()">＋ 사용 금지 시간 추가</button>
+</div>
+
+<div class="card">
+  <div class="title">받아쓰기 단어 추가</div>
+  <div class="hint">한 줄에 하나씩 적어요. (예: 우리 집 강아지)</div>
+  <textarea id="customWords" placeholder="낱말이나 짧은 문장을 한 줄에 하나씩"></textarea>
+</div>
+
+<div class="save"><button id="saveBtn" onclick="save()">💾 저장해서 딸 폰에 보내기</button><div id="msg"></div></div>
+
+<script>
+const OWNER="khw3004-max", REPO="ohneulsukje", BRANCH="main";
+const DAYS=["월","화","수","목","금","토","일"];
+let byDayOn=false, curDay=1, dayData={}, quiets=[], gradeSel=1, levelSel=1, writeFromSel=4;
+let slot="big";
+function PATH(){ return "config_"+slot+".json"; }
+function slotName(){ return {big:"큰딸",little:"작은딸"}[slot]||(slot+"번"); }
+function renderSlot(){ const el=document.getElementById("slotSel"); el.innerHTML="";
+  [["big","큰딸"],["little","작은딸"],["1","1"],["2","2"],["3","3"]].forEach(([v,l])=>{ const c=document.createElement("div"); c.className="chip"+(slot==v?" on":""); c.textContent=l;
+    c.onclick=()=>{ slot=v; if(v=="big"){gradeSel=5;} else if(v=="little"){gradeSel=1;} rebuild(); renderSlot(); loadCurrent(); }; el.appendChild(c); }); }
+
+// build chips
+function chips(el, items, get, set){ el.innerHTML=""; items.forEach(([v,l])=>{ const c=document.createElement("div"); c.className="chip"+(get()==v?" on":""); c.textContent=l; c.onclick=()=>{set(v); chips(el,items,get,set);}; el.appendChild(c); }); }
+function rebuild(){
+  chips(grade,[1,2,3,4,5,6].map(g=>[g,g+"학년"]),()=>gradeSel,v=>{gradeSel=v;});
+  chips(level,[[0,"쉬움"],[1,"보통"],[2,"어려움"]],()=>levelSel,v=>{levelSel=v;});
+  chips(writeFrom,[[0,"안 함"],[1,"1학년"],[2,"2학년"],[3,"3학년"],[4,"4학년"],[5,"5학년"],[6,"6학년"]],()=>writeFromSel,v=>{writeFromSel=v;});
+  for(let u=1;u<=15;u++){ if(!document.querySelector('#mathUnit option[value="'+(u-1)+'"]')){ const o=document.createElement("option"); o.value=u-1; o.textContent=u+"단원"; mathUnit.appendChild(o);} }
+}
+function bump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); }
+function tog(el){ el.classList.toggle("on"); }
+function toggleByDay(){ byDayOn=!byDayOn; byDay.classList.toggle("on",byDayOn); defAmt.style.display=byDayOn?"none":"block"; dayAmt.style.display=byDayOn?"block":"none";
+  if(byDayOn && Object.keys(dayData).length===0){ for(let i=1;i<=7;i++) dayData[i]={math:+m.value,eng:+e.value,dict:+d.value}; } renderDays(); }
+function renderDays(){ dayTabs.innerHTML=""; DAYS.forEach((nm,i)=>{ const dw=i+1,a=dayData[dw]||{math:0,eng:0,dict:0},rest=(a.math+a.eng+a.dict)===0;
+  const c=document.createElement("div"); c.className="chip"+(curDay==dw?" on":""); c.textContent=nm+"·"+(rest?"쉼":(a.math+a.eng+a.dict)); c.onclick=()=>{curDay=dw;renderDays();}; dayTabs.appendChild(c); });
+  const a=dayData[curDay]||{math:0,eng:0,dict:0};
+  dayFields.innerHTML='<b style="color:var(--grape)">'+DAYS[curDay-1]+'요일</b>'+
+    stepRow("수학 문제","dm",a.math)+stepRow("영어 단어","de",a.eng)+stepRow("국어","dd",a.dict);
+}
+function stepRow(nm,id,v){ return '<div class="step"><span class="nm">'+nm+'</span><button onclick="dbump(\''+id+'\',-1)">−</button><input type="number" id="'+id+'" value="'+v+'" oninput="dset()"><button onclick="dbump(\''+id+'\',1)">＋</button></div>'; }
+function dbump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); dset(); }
+function dset(){ dayData[curDay]={math:+dm.value,eng:+de.value,dict:+dd.value}; renderDays(); }
+
+function addQuiet(s=1320,e=420,days=127){ quiets.push({start:s,end:e,days:days}); renderQuiets(); }
+function renderQuiets(){ const box=document.getElementById("quiets"); box.innerHTML="";
+  quiets.forEach((q,idx)=>{ const d=document.createElement("div"); d.className="qt";
+    d.innerHTML='<div class="row"><input type="time" value="'+min2t(q.start)+'" onchange="quiets['+idx+'].start=t2min(this.value)"> ~ '+
+      '<input type="time" value="'+min2t(q.end)+'" onchange="quiets['+idx+'].end=t2min(this.value)">'+
+      '<button class="del" onclick="quiets.splice('+idx+',1);renderQuiets()">🗑</button></div>'+
+      '<div class="chips" style="margin-top:6px">'+DAYS.map((nm,i)=>'<div class="chip'+((q.days>>i&1)?" on":"")+'" onclick="quiets['+idx+'].days^=(1<<'+i+');renderQuiets()">'+nm+'</div>').join("")+'</div>';
+    box.appendChild(d); }); }
+function min2t(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+function t2min(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+
+function saveToken(){ localStorage.setItem("ohs_token",token.value.trim()); tokmsg.innerHTML='<div class="msg ok">토큰을 저장했어요</div>'; }
+window.onload=()=>{ rebuild(); renderSlot(); token.value=localStorage.getItem("ohs_token")||""; };
+
+async function loadCurrent(){
+  tokmsg.innerHTML="";
+  try{ const r=await fetch("https://raw.githubusercontent.com/"+OWNER+"/"+REPO+"/"+BRANCH+"/"+PATH()+"?t="+Date.now());
+    if(!r.ok){ tokmsg.innerHTML='<div class="msg err">아직 저장된 설정이 없어요 (처음이면 그냥 새로 저장하면 돼요)</div>'; return; }
+    const c=await r.json(); fill(c); tokmsg.innerHTML='<div class="msg ok">현재 설정을 불러왔어요</div>';
+  }catch(e){ tokmsg.innerHTML='<div class="msg err">불러오기 실패: '+e.message+'</div>'; }
+}
+function fill(c){
+  if(c.grade) gradeSel=c.grade; if(c.level!=null) levelSel=c.level; if(c.englishWriteFromGrade!=null) writeFromSel=c.englishWriteFromGrade;
+  if(c.mathUnit!=null) mathUnit.value=c.mathUnit; if(c.passScore){passScore.value=c.passScore;passLbl.textContent=c.passScore;}
+  if(c.mathCount!=null)m.value=c.mathCount; if(c.engCount!=null)e.value=c.engCount; if(c.dictCount!=null)d.value=c.dictCount;
+  if(c.remindMinute!=null)remind.value=min2t(c.remindMinute); if(c.checkMinute!=null)check.value=min2t(c.checkMinute);
+  if(c.englishWriteRatio!=null){writeRatio.value=c.englishWriteRatio;ratioLbl.textContent=c.englishWriteRatio;}
+  setTog("lockEnabled",c.lockEnabled); setTog("lockSettings",c.lockSettings); setTog("autoUnlock",c.autoUnlock);
+  if(c.customWords) customWords.value=c.customWords.join("\n");
+  quiets=(c.quietTimes||[]).map(q=>({start:q.start,end:q.end,days:q.days})); renderQuiets();
+  if(c.dayAmounts && Object.keys(c.dayAmounts).length){ dayData={}; for(const k in c.dayAmounts){ const a=c.dayAmounts[k]; dayData[+k]={math:a.math,eng:a.eng,dict:a.dict}; } byDayOn=false; toggleByDay(); }
+  rebuild();
+}
+function setTog(id,v){ if(v!=null) document.getElementById(id).classList.toggle("on",!!v); }
+
+async function save(){
+  const tk=(localStorage.getItem("ohs_token")||token.value).trim();
+  if(!tk){ msg.innerHTML='<div class="msg err">먼저 토큰을 넣고 "토큰 저장"을 눌러주세요</div>'; return; }
+  const cfg={ updatedAt:Date.now(), grade:gradeSel, mathUnit:parseInt(mathUnit.value), passScore:+passScore.value, level:levelSel,
+    mathCount:+m.value, engCount:+e.value, dictCount:+d.value,
+    remindMinute:t2min(remind.value), checkMinute:t2min(check.value),
+    lockEnabled:on("lockEnabled"), lockSettings:on("lockSettings"), autoUnlock:on("autoUnlock"),
+    englishWriteFromGrade:writeFromSel, englishWriteRatio:+writeRatio.value,
+    quietTimes:quiets, customWords:customWords.value.split("\n").map(s=>s.trim()).filter(Boolean) };
+  if(byDayOn){ const dm={}; for(let i=1;i<=7;i++){ const a=dayData[i]||{math:0,eng:0,dict:0}; dm[i]={math:a.math,eng:a.eng,dict:a.dict}; } cfg.dayAmounts=dm; }
+  else cfg.dayAmounts=null;
+  saveBtn.disabled=true; msg.innerHTML='<div class="msg">보내는 중…</div>';
+  try{
+    const api="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+PATH();
+    let sha=null;
+    const g=await fetch(api+"?t="+Date.now(),{headers:{Authorization:"token "+tk}});
+    if(g.ok){ sha=(await g.json()).sha; }
+    const content=btoa(unescape(encodeURIComponent(JSON.stringify(cfg,null,2))));
+    const body={message:"설정 업데이트 "+new Date().toLocaleString("ko-KR"),content:content,branch:BRANCH};
+    if(sha) body.sha=sha;
+    const r=await fetch(api,{method:"PUT",headers:{Authorization:"token "+tk,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok){ msg.innerHTML='<div class="msg ok">✅ 보냈어요! 딸 폰이 다음에 앱을 켜면 적용돼요.</div>'; }
+    else{ const er=await r.json(); msg.innerHTML='<div class="msg err">실패: '+(er.message||r.status)+' (토큰 권한을 확인해 주세요)</div>'; }
+  }catch(e){ msg.innerHTML='<div class="msg err">실패: '+e.message+'</div>'; }
+  saveBtn.disabled=false;
+}
+function on(id){ return document.getElementById(id).classList.contains("on"); }
+</script>
+</body>
+</html>
