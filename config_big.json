@@ -1,20 +1,56 @@
 {
-  "updatedAt": 1796869004232,
+  "updatedAt": 1796886903219,
   "grade": 5,
   "mathUnit": -1,
-  "passScore": 80,
-  "level": 1,
+  "passScore": 90,
+  "level": 2,
   "mathCount": 10,
   "engCount": 10,
   "dictCount": 10,
-  "remindMinute": 1110,
+  "remindMinute": 1080,
   "checkMinute": 1140,
   "lockEnabled": true,
   "lockSettings": true,
   "autoUnlock": true,
-  "englishWriteFromGrade": 4,
+  "englishWriteFromGrade": 5,
   "englishWriteRatio": 50,
   "quietTimes": [],
   "customWords": [],
-  "dayAmounts": null
+  "dayAmounts": {
+    "1": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "2": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "3": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "4": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "5": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "6": {
+      "math": 40,
+      "eng": 40,
+      "dict": 40
+    },
+    "7": {
+      "math": 40,
+      "eng": 40,
+      "dict": 40
+    }
+  }
 }
