@@ -173,9 +173,24 @@ window.onload=()=>{ if(slot=="big")gradeSel=5; else if(slot=="little")gradeSel=1
 
 async function loadCurrent(){
   tokmsg.innerHTML="";
-  try{ const r=await fetch("https://raw.githubusercontent.com/"+OWNER+"/"+REPO+"/"+BRANCH+"/"+PATH()+"?t="+Date.now());
-    if(!r.ok){ tokmsg.innerHTML='<div class="msg err">아직 저장된 설정이 없어요 (처음이면 그냥 새로 저장하면 돼요)</div>'; return; }
-    const c=await r.json(); fill(c); tokmsg.innerHTML='<div class="msg ok">현재 설정을 불러왔어요</div>';
+  const tk=(localStorage.getItem("ohs_token")||token.value).trim();
+  try{
+    let c;
+    if(tk){
+      // 토큰이 있으면 깃허브 API로 바로 읽기 (캐시 안 거침 = 저장 직후 바로 보임)
+      const api="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+PATH()+"?t="+Date.now();
+      const r=await fetch(api,{headers:{Authorization:"token "+tk,"Accept":"application/vnd.github.v3+json","Cache-Control":"no-cache"}});
+      if(r.status==404){ tokmsg.innerHTML='<div class="msg err">아직 저장된 설정이 없어요 (처음이면 그냥 새로 저장하면 돼요)</div>'; return; }
+      if(!r.ok){ tokmsg.innerHTML='<div class="msg err">불러오기 실패: '+r.status+' (토큰 권한을 확인해 주세요)</div>'; return; }
+      const j=await r.json();
+      c=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))));
+    } else {
+      // 토큰이 없으면 공개 주소로 읽기 (몇 분 캐시 있을 수 있음)
+      const r=await fetch("https://raw.githubusercontent.com/"+OWNER+"/"+REPO+"/"+BRANCH+"/"+PATH()+"?t="+Date.now());
+      if(!r.ok){ tokmsg.innerHTML='<div class="msg err">아직 저장된 설정이 없어요 (처음이면 그냥 새로 저장하면 돼요)</div>'; return; }
+      c=await r.json();
+    }
+    fill(c); tokmsg.innerHTML='<div class="msg ok">현재 설정을 불러왔어요 (방금 저장한 값까지 바로 반영돼요)</div>';
   }catch(e){ tokmsg.innerHTML='<div class="msg err">불러오기 실패: '+e.message+'</div>'; }
 }
 function fill(c){
