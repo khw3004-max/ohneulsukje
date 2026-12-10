@@ -169,7 +169,7 @@ function min2t(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%
 function t2min(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
 
 function saveToken(){ localStorage.setItem("ohs_token",token.value.trim()); tokmsg.innerHTML='<div class="msg ok">토큰을 저장했어요</div>'; }
-window.onload=()=>{ rebuild(); renderSlot(); token.value=localStorage.getItem("ohs_token")||""; };
+window.onload=()=>{ if(slot=="big")gradeSel=5; else if(slot=="little")gradeSel=1; rebuild(); renderSlot(); token.value=localStorage.getItem("ohs_token")||""; loadCurrent(); };
 
 async function loadCurrent(){
   tokmsg.innerHTML="";
