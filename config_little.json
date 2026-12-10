@@ -1,10 +1,10 @@
 {
-  "updatedAt": 1796886032744,
+  "updatedAt": 1796886368763,
   "grade": 1,
   "mathUnit": -1,
   "passScore": 90,
   "level": 1,
-  "mathCount": 25,
+  "mathCount": 20,
   "engCount": 20,
   "dictCount": 20,
   "remindMinute": 1110,
@@ -16,5 +16,41 @@
   "englishWriteRatio": 10,
   "quietTimes": [],
   "customWords": [],
-  "dayAmounts": null
+  "dayAmounts": {
+    "1": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "2": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "3": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "4": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "5": {
+      "math": 20,
+      "eng": 20,
+      "dict": 20
+    },
+    "6": {
+      "math": 40,
+      "eng": 40,
+      "dict": 40
+    },
+    "7": {
+      "math": 40,
+      "eng": 40,
+      "dict": 40
+    }
+  }
 }
