@@ -171,13 +171,13 @@ function dayRatioRow(cur){ const basic=(cur==null);
   const gr=(document.getElementById('writeRatio')?(parseInt(document.getElementById('writeRatio').value)||0):50);
   return '<div class="daysub">영어 쓰기 비중 <span class="daysubhint">'+(basic?('기본 — 전체값 '+gr+'%를 따라가요'):'이 요일만 '+cur+'%')+'</span></div>'+
     '<div class="step">'+
-    '<div class="chip'+(basic?" on":"")+'" style="flex:0 0 auto" onclick="daySetRatioBasic()">기본</div>'+
+    '<div class="chip'+(basic?" on":"")+'" id="drBasic" style="flex:0 0 auto" onclick="daySetRatioBasic()">기본</div>'+
     '<button onclick="dayRatioBump(-5)">−</button>'+
     '<input type="number" inputmode="numeric" id="dr" value="'+(basic?gr:cur)+'" onfocus="this.select()" oninput="dayRatioInput()">'+
     '<button onclick="dayRatioBump(5)">＋</button><span style="font-size:13px;color:#999">%</span></div>'; }
 function daySetLevel(v){ dset(); const a=dayData[curDay]; if(v==null)delete a.level; else a.level=v; renderFields(); }
 function daySetRatioBasic(){ dset(); delete dayData[curDay].writeRatio; renderFields(); }
-function dayRatioInput(){ const el=document.getElementById('dr'); const a=dayData[curDay]||(dayData[curDay]={math:+dm.value,eng:+de.value,dict:+dd.value}); a.writeRatio=Math.max(0,Math.min(100,parseInt(el.value)||0)); }
+function dayRatioInput(){ const el=document.getElementById('dr'); const a=dayData[curDay]||(dayData[curDay]={math:+dm.value,eng:+de.value,dict:+dd.value}); a.writeRatio=Math.max(0,Math.min(100,parseInt(el.value)||0)); const bc=document.getElementById('drBasic'); if(bc)bc.classList.remove('on'); }
 function dayRatioBump(d){ const el=document.getElementById('dr'); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); dayRatioInput(); renderFields(); }
 function dbump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); dset(); }
 function dset(){ const a=dayData[curDay]||{}; a.math=+dm.value; a.eng=+de.value; a.dict=+dd.value; dayData[curDay]=a; renderTabs(); }
