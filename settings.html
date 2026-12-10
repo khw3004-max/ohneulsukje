@@ -144,7 +144,7 @@ function renderSlot(){ const el=document.getElementById("slotSel"); el.innerHTML
 // build chips
 function chips(el, items, get, set){ el.innerHTML=""; items.forEach(([v,l])=>{ const c=document.createElement("div"); c.className="chip"+(get()==v?" on":""); c.textContent=l; c.onclick=()=>{set(v); chips(el,items,get,set);}; el.appendChild(c); }); }
 function rebuild(){
-  chips(grade,[1,2,3,4,5,6].map(g=>[g,g+"학년"]),()=>gradeSel,v=>{gradeSel=v;rebuild();});
+  chips(grade,[1,2,3,4,5,6].map(g=>[g,g+"학년"]),()=>gradeSel,v=>{gradeSel=v;probGradeSel=0;writeFromSel=v;if(document.getElementById('writeRatio'))writeRatio.value=gradeWriteRatio(v);rebuild();});
   chips(probGrade,[[0,"기본("+gradeSel+"학년)"],[1,"1학년"],[2,"2학년"],[3,"3학년"],[4,"4학년"],[5,"5학년"],[6,"6학년"]],()=>probGradeSel,v=>{probGradeSel=v;});
   chips(level,[[0,"쉬움"],[1,"보통"],[2,"어려움"]],()=>levelSel,v=>{levelSel=v;});
   chips(writeFrom,[[0,"안 함"],[1,"1학년"],[2,"2학년"],[3,"3학년"],[4,"4학년"],[5,"5학년"],[6,"6학년"]],()=>writeFromSel,v=>{writeFromSel=v;});
@@ -152,6 +152,7 @@ function rebuild(){
 }
 function bump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); }
 function rbump(d){ const el=writeRatio; el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); }
+function gradeWriteRatio(g){ return ({1:0,2:10,3:25,4:40,5:55,6:70})[g] ?? 50; }
 function tog(el){ el.classList.toggle("on"); }
 function toggleByDay(){ byDayOn=!byDayOn; byDay.classList.toggle("on",byDayOn); defAmt.style.display=byDayOn?"none":"block"; dayAmt.style.display=byDayOn?"block":"none";
   if(byDayOn && Object.keys(dayData).length===0){ for(let i=1;i<=7;i++) dayData[i]={math:+m.value,eng:+e.value,dict:+d.value}; } renderDays(); }
