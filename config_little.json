@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796887591929,
+  "updatedAt": 1796887597394,
   "grade": 1,
   "mathUnit": -1,
   "passScore": 55,
@@ -13,7 +13,7 @@
   "lockSettings": true,
   "autoUnlock": true,
   "englishWriteFromGrade": 1,
-  "englishWriteRatio": 10,
+  "englishWriteRatio": 0,
   "quietTimes": [],
   "customWords": [],
   "dayAmounts": {
