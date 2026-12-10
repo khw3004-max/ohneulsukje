@@ -25,6 +25,8 @@
   .step .nm { flex:1; }
   .step button { width:40px; height:40px; border-radius:10px; border:none; background:#eee; font-size:22px; cursor:pointer; }
   .step input { width:70px; text-align:center; }
+  .daysub { margin:10px 0 4px; font-weight:600; font-size:14px; }
+  .daysubhint { font-weight:400; font-size:12px; color:#999; }
   .sw { display:flex; align-items:center; justify-content:space-between; margin:8px 0; }
   .toggle { width:52px; height:30px; border-radius:999px; background:#ccc; position:relative; cursor:pointer; flex:none; transition:.15s; }
   .toggle.on { background:var(--mint); }
@@ -68,8 +70,12 @@
   <div class="chips" id="grade"></div>
   <label>수학 단원</label>
   <select id="mathUnit"><option value="-1">📅 자동 (날짜에 맞게)</option></select>
+  <label>문제 학년 (잘하면 위로, 어려우면 아래로)</label>
+  <div class="chips" id="probGrade"></div>
   <label>난이도</label>
   <div class="chips" id="level"></div>
+  <div class="sw" style="margin-top:10px"><span>난이도 자동 조절 <span style="color:#999;font-size:12px">(최근 성적에 맞춰)</span></span><div class="toggle" id="autoLevel" onclick="tog(this)"></div></div>
+  <div class="sw"><span>문제 읽어주기 <span style="color:#999;font-size:12px">(소리로)</span></span><div class="toggle" id="readAloud" onclick="tog(this)"></div></div>
   <label>통과 기준: 평균 <span id="passLbl">80</span>점 이상</label>
   <input type="range" class="range" id="passScore" min="50" max="100" step="5" value="80" oninput="passLbl.textContent=this.value">
 </div>
@@ -78,9 +84,9 @@
   <div class="title">하루 할 양</div>
   <div class="sw"><span>요일마다 다르게</span><div class="toggle" id="byDay" onclick="toggleByDay()"></div></div>
   <div id="defAmt">
-    <div class="step"><span class="nm">수학 문제</span><button onclick="bump('m',-1)">−</button><input type="number" id="m" value="10"><button onclick="bump('m',1)">＋</button></div>
-    <div class="step"><span class="nm">영어 단어</span><button onclick="bump('e',-1)">−</button><input type="number" id="e" value="10"><button onclick="bump('e',1)">＋</button></div>
-    <div class="step"><span class="nm">국어</span><button onclick="bump('d',-1)">−</button><input type="number" id="d" value="10"><button onclick="bump('d',1)">＋</button></div>
+    <div class="step"><span class="nm">수학 문제</span><button onclick="bump('m',-1)">−</button><input type="number" inputmode="numeric" id="m" value="10" onfocus="this.select()"><button onclick="bump('m',1)">＋</button></div>
+    <div class="step"><span class="nm">영어 단어</span><button onclick="bump('e',-1)">−</button><input type="number" inputmode="numeric" id="e" value="10" onfocus="this.select()"><button onclick="bump('e',1)">＋</button></div>
+    <div class="step"><span class="nm">국어</span><button onclick="bump('d',-1)">−</button><input type="number" inputmode="numeric" id="d" value="10" onfocus="this.select()"><button onclick="bump('d',1)">＋</button></div>
   </div>
   <div id="dayAmt" style="display:none">
     <div class="hint">요일을 눌러 그 요일 양을 정해요. 세 과목 다 0이면 그날은 쉬어요.</div>
@@ -94,8 +100,8 @@
   <div class="hint">영어 단어를 직접 타이핑하는 문제예요. 저학년은 그림·듣기로 고르기만 해요.</div>
   <label>쓰기 시작 학년</label>
   <div class="chips" id="writeFrom"></div>
-  <label>쓰기 비율: 영어 문제 중 <span id="ratioLbl">50</span>%가 쓰기</label>
-  <input type="range" class="range" id="writeRatio" min="0" max="100" step="10" value="50" oninput="ratioLbl.textContent=this.value">
+  <label>쓰기 비율: 영어 문제 중 몇 %를 쓰기로 (직접 입력, 0~100)</label>
+  <div class="step"><span class="nm">쓰기 비율(%)</span><button onclick="rbump(-5)">−</button><input type="number" inputmode="numeric" id="writeRatio" value="50" onfocus="this.select()"><button onclick="rbump(5)">＋</button></div>
 </div>
 
 <div class="card">
@@ -127,35 +133,53 @@
 <script>
 const OWNER="khw3004-max", REPO="ohneulsukje", BRANCH="main";
 const DAYS=["월","화","수","목","금","토","일"];
-let byDayOn=false, curDay=1, dayData={}, quiets=[], gradeSel=1, levelSel=1, writeFromSel=4;
+let byDayOn=false, curDay=1, dayData={}, quiets=[], gradeSel=1, levelSel=1, writeFromSel=4, probGradeSel=0;
 let slot="big";
 function PATH(){ return "config_"+slot+".json"; }
 function slotName(){ return {big:"큰딸",little:"작은딸"}[slot]||(slot+"번"); }
 function renderSlot(){ const el=document.getElementById("slotSel"); el.innerHTML="";
   [["big","큰딸"],["little","작은딸"],["1","1"],["2","2"],["3","3"]].forEach(([v,l])=>{ const c=document.createElement("div"); c.className="chip"+(slot==v?" on":""); c.textContent=l;
-    c.onclick=()=>{ slot=v; if(v=="big"){gradeSel=5;} else if(v=="little"){gradeSel=1;} rebuild(); renderSlot(); loadCurrent(); }; el.appendChild(c); }); }
+    c.onclick=()=>{ slot=v; probGradeSel=0; if(v=="big"){gradeSel=5;} else if(v=="little"){gradeSel=1;} rebuild(); renderSlot(); loadCurrent(); }; el.appendChild(c); }); }
 
 // build chips
 function chips(el, items, get, set){ el.innerHTML=""; items.forEach(([v,l])=>{ const c=document.createElement("div"); c.className="chip"+(get()==v?" on":""); c.textContent=l; c.onclick=()=>{set(v); chips(el,items,get,set);}; el.appendChild(c); }); }
 function rebuild(){
-  chips(grade,[1,2,3,4,5,6].map(g=>[g,g+"학년"]),()=>gradeSel,v=>{gradeSel=v;});
+  chips(grade,[1,2,3,4,5,6].map(g=>[g,g+"학년"]),()=>gradeSel,v=>{gradeSel=v;rebuild();});
+  chips(probGrade,[[0,"기본("+gradeSel+"학년)"],[1,"1학년"],[2,"2학년"],[3,"3학년"],[4,"4학년"],[5,"5학년"],[6,"6학년"]],()=>probGradeSel,v=>{probGradeSel=v;});
   chips(level,[[0,"쉬움"],[1,"보통"],[2,"어려움"]],()=>levelSel,v=>{levelSel=v;});
   chips(writeFrom,[[0,"안 함"],[1,"1학년"],[2,"2학년"],[3,"3학년"],[4,"4학년"],[5,"5학년"],[6,"6학년"]],()=>writeFromSel,v=>{writeFromSel=v;});
   for(let u=1;u<=15;u++){ if(!document.querySelector('#mathUnit option[value="'+(u-1)+'"]')){ const o=document.createElement("option"); o.value=u-1; o.textContent=u+"단원"; mathUnit.appendChild(o);} }
 }
 function bump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); }
+function rbump(d){ const el=writeRatio; el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); }
 function tog(el){ el.classList.toggle("on"); }
 function toggleByDay(){ byDayOn=!byDayOn; byDay.classList.toggle("on",byDayOn); defAmt.style.display=byDayOn?"none":"block"; dayAmt.style.display=byDayOn?"block":"none";
   if(byDayOn && Object.keys(dayData).length===0){ for(let i=1;i<=7;i++) dayData[i]={math:+m.value,eng:+e.value,dict:+d.value}; } renderDays(); }
-function renderDays(){ dayTabs.innerHTML=""; DAYS.forEach((nm,i)=>{ const dw=i+1,a=dayData[dw]||{math:0,eng:0,dict:0},rest=(a.math+a.eng+a.dict)===0;
-  const c=document.createElement("div"); c.className="chip"+(curDay==dw?" on":""); c.textContent=nm+"·"+(rest?"쉼":(a.math+a.eng+a.dict)); c.onclick=()=>{curDay=dw;renderDays();}; dayTabs.appendChild(c); });
-  const a=dayData[curDay]||{math:0,eng:0,dict:0};
+function renderDays(){ renderTabs(); renderFields(); }
+function renderTabs(){ dayTabs.innerHTML=""; DAYS.forEach((nm,i)=>{ const dw=i+1,a=dayData[dw]||{math:0,eng:0,dict:0},rest=(a.math+a.eng+a.dict)===0;
+  const c=document.createElement("div"); c.className="chip"+(curDay==dw?" on":""); c.textContent=nm+"·"+(rest?"쉼":(a.math+a.eng+a.dict)); c.onclick=()=>{curDay=dw;renderDays();}; dayTabs.appendChild(c); }); }
+function renderFields(){ const a=dayData[curDay]||(dayData[curDay]={math:0,eng:0,dict:0});
   dayFields.innerHTML='<b style="color:var(--grape)">'+DAYS[curDay-1]+'요일</b>'+
-    stepRow("수학 문제","dm",a.math)+stepRow("영어 단어","de",a.eng)+stepRow("국어","dd",a.dict);
+    stepRow("수학 문제","dm",a.math)+stepRow("영어 단어","de",a.eng)+stepRow("국어","dd",a.dict)+
+    dayLevelRow(a.level)+dayRatioRow(a.writeRatio);
 }
-function stepRow(nm,id,v){ return '<div class="step"><span class="nm">'+nm+'</span><button onclick="dbump(\''+id+'\',-1)">−</button><input type="number" id="'+id+'" value="'+v+'" oninput="dset()"><button onclick="dbump(\''+id+'\',1)">＋</button></div>'; }
+function stepRow(nm,id,v){ return '<div class="step"><span class="nm">'+nm+'</span><button onclick="dbump(\''+id+'\',-1)">−</button><input type="number" inputmode="numeric" id="'+id+'" value="'+v+'" onfocus="this.select()" oninput="dset()"><button onclick="dbump(\''+id+'\',1)">＋</button></div>'; }
+function dayLevelRow(cur){ const o=[[null,"기본"],[0,"쉬움"],[1,"보통"],[2,"어려움"]];
+  return '<div class="daysub">난이도 <span class="daysubhint">(기본=전체 설정 따라감)</span></div><div class="chips">'+
+    o.map(([v,l])=>'<div class="chip'+((cur==null?v==null:cur===v)?" on":"")+'" onclick="daySetLevel('+(v==null?'null':v)+')">'+l+'</div>').join("")+'</div>'; }
+function dayRatioRow(cur){ const basic=(cur==null);
+  return '<div class="daysub">영어 쓰기 비중 <span class="daysubhint">(기본=전체 따라감, 직접 입력 0~100)</span></div>'+
+    '<div class="step">'+
+    '<div class="chip'+(basic?" on":"")+'" style="flex:0 0 auto" onclick="daySetRatioBasic()">기본</div>'+
+    '<button onclick="dayRatioBump(-5)">−</button>'+
+    '<input type="number" inputmode="numeric" id="dr" value="'+(basic?50:cur)+'" onfocus="this.select()" oninput="dayRatioInput()">'+
+    '<button onclick="dayRatioBump(5)">＋</button><span style="font-size:13px;color:#999">%</span></div>'; }
+function daySetLevel(v){ dset(); const a=dayData[curDay]; if(v==null)delete a.level; else a.level=v; renderFields(); }
+function daySetRatioBasic(){ dset(); delete dayData[curDay].writeRatio; renderFields(); }
+function dayRatioInput(){ const el=document.getElementById('dr'); const a=dayData[curDay]||(dayData[curDay]={math:+dm.value,eng:+de.value,dict:+dd.value}); a.writeRatio=Math.max(0,Math.min(100,parseInt(el.value)||0)); }
+function dayRatioBump(d){ const el=document.getElementById('dr'); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); dayRatioInput(); }
 function dbump(id,d){ const el=document.getElementById(id); el.value=Math.max(0,Math.min(100,(parseInt(el.value)||0)+d)); dset(); }
-function dset(){ dayData[curDay]={math:+dm.value,eng:+de.value,dict:+dd.value}; renderDays(); }
+function dset(){ const a=dayData[curDay]||{}; a.math=+dm.value; a.eng=+de.value; a.dict=+dd.value; dayData[curDay]=a; renderTabs(); }
 
 function addQuiet(s=1320,e=420,days=127){ quiets.push({start:s,end:e,days:days}); renderQuiets(); }
 function renderQuiets(){ const box=document.getElementById("quiets"); box.innerHTML="";
@@ -194,15 +218,16 @@ async function loadCurrent(){
   }catch(e){ tokmsg.innerHTML='<div class="msg err">불러오기 실패: '+e.message+'</div>'; }
 }
 function fill(c){
-  if(c.grade) gradeSel=c.grade; if(c.level!=null) levelSel=c.level; if(c.englishWriteFromGrade!=null) writeFromSel=c.englishWriteFromGrade;
+  if(c.grade) gradeSel=c.grade; if(c.level!=null) levelSel=c.level; if(c.englishWriteFromGrade!=null) writeFromSel=c.englishWriteFromGrade; if(c.problemGrade!=null) probGradeSel=c.problemGrade;
   if(c.mathUnit!=null) mathUnit.value=c.mathUnit; if(c.passScore){passScore.value=c.passScore;passLbl.textContent=c.passScore;}
   if(c.mathCount!=null)m.value=c.mathCount; if(c.engCount!=null)e.value=c.engCount; if(c.dictCount!=null)d.value=c.dictCount;
   if(c.remindMinute!=null)remind.value=min2t(c.remindMinute); if(c.checkMinute!=null)check.value=min2t(c.checkMinute);
-  if(c.englishWriteRatio!=null){writeRatio.value=c.englishWriteRatio;ratioLbl.textContent=c.englishWriteRatio;}
+  if(c.englishWriteRatio!=null)writeRatio.value=c.englishWriteRatio;
   setTog("lockEnabled",c.lockEnabled); setTog("lockSettings",c.lockSettings); setTog("autoUnlock",c.autoUnlock);
+  setTog("autoLevel",c.autoLevel); setTog("readAloud",c.readAloud);
   if(c.customWords) customWords.value=c.customWords.join("\n");
   quiets=(c.quietTimes||[]).map(q=>({start:q.start,end:q.end,days:q.days})); renderQuiets();
-  if(c.dayAmounts && Object.keys(c.dayAmounts).length){ dayData={}; for(const k in c.dayAmounts){ const a=c.dayAmounts[k]; dayData[+k]={math:a.math,eng:a.eng,dict:a.dict}; } byDayOn=false; toggleByDay(); }
+  if(c.dayAmounts && Object.keys(c.dayAmounts).length){ dayData={}; for(const k in c.dayAmounts){ const a=c.dayAmounts[k]; const o={math:a.math,eng:a.eng,dict:a.dict}; if(a.level!=null)o.level=a.level; if(a.writeRatio!=null)o.writeRatio=a.writeRatio; dayData[+k]=o; } byDayOn=false; toggleByDay(); }
   rebuild();
 }
 function setTog(id,v){ if(v!=null) document.getElementById(id).classList.toggle("on",!!v); }
@@ -215,8 +240,9 @@ async function save(){
     remindMinute:t2min(remind.value), checkMinute:t2min(check.value),
     lockEnabled:on("lockEnabled"), lockSettings:on("lockSettings"), autoUnlock:on("autoUnlock"),
     englishWriteFromGrade:writeFromSel, englishWriteRatio:+writeRatio.value,
+    problemGrade:probGradeSel, autoLevel:on("autoLevel"), readAloud:on("readAloud"),
     quietTimes:quiets, customWords:customWords.value.split("\n").map(s=>s.trim()).filter(Boolean) };
-  if(byDayOn){ const dm={}; for(let i=1;i<=7;i++){ const a=dayData[i]||{math:0,eng:0,dict:0}; dm[i]={math:a.math,eng:a.eng,dict:a.dict}; } cfg.dayAmounts=dm; }
+  if(byDayOn){ const dm={}; for(let i=1;i<=7;i++){ const a=dayData[i]||{math:0,eng:0,dict:0}; const o={math:a.math,eng:a.eng,dict:a.dict}; if(a.level!=null)o.level=a.level; if(a.writeRatio!=null)o.writeRatio=a.writeRatio; dm[i]=o; } cfg.dayAmounts=dm; }
   else cfg.dayAmounts=null;
   saveBtn.disabled=true; msg.innerHTML='<div class="msg">보내는 중…</div>';
   try{
