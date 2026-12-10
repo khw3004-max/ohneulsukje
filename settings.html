@@ -179,7 +179,7 @@ async function loadCurrent(){
     if(tk){
       // 토큰이 있으면 깃허브 API로 바로 읽기 (캐시 안 거침 = 저장 직후 바로 보임)
       const api="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+PATH()+"?t="+Date.now();
-      const r=await fetch(api,{headers:{Authorization:"token "+tk,"Accept":"application/vnd.github.v3+json","Cache-Control":"no-cache"}});
+      const r=await fetch(api,{headers:{Authorization:"token "+tk}});
       if(r.status==404){ tokmsg.innerHTML='<div class="msg err">아직 저장된 설정이 없어요 (처음이면 그냥 새로 저장하면 돼요)</div>'; return; }
       if(!r.ok){ tokmsg.innerHTML='<div class="msg err">불러오기 실패: '+r.status+' (토큰 권한을 확인해 주세요)</div>'; return; }
       const j=await r.json();
