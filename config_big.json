@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796895475404,
+  "updatedAt": 1796910230418,
   "grade": 5,
   "mathUnit": -1,
   "passScore": 90,
@@ -27,32 +27,32 @@
     },
     "2": {
       "math": 20,
-      "eng": 20,
+      "eng": 15,
       "dict": 20
     },
     "3": {
       "math": 20,
-      "eng": 20,
+      "eng": 15,
       "dict": 20
     },
     "4": {
       "math": 20,
-      "eng": 20,
+      "eng": 15,
       "dict": 20
     },
     "5": {
       "math": 20,
-      "eng": 20,
+      "eng": 15,
       "dict": 20
     },
     "6": {
       "math": 40,
-      "eng": 40,
+      "eng": 25,
       "dict": 40
     },
     "7": {
       "math": 40,
-      "eng": 40,
+      "eng": 25,
       "dict": 40
     }
   }
