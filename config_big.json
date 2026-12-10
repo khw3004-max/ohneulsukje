@@ -1,0 +1,20 @@
+{
+  "updatedAt": 1796865879891,
+  "grade": 5,
+  "mathUnit": -1,
+  "passScore": 80,
+  "level": 1,
+  "mathCount": 10,
+  "engCount": 10,
+  "dictCount": 10,
+  "remindMinute": 1110,
+  "checkMinute": 1140,
+  "lockEnabled": true,
+  "lockSettings": true,
+  "autoUnlock": true,
+  "englishWriteFromGrade": 4,
+  "englishWriteRatio": 50,
+  "quietTimes": [],
+  "customWords": [],
+  "dayAmounts": null
+}
