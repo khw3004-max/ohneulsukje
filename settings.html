@@ -113,6 +113,9 @@
   <div class="sw" style="margin-top:12px"><span>숙제 전 잠금 켜기</span><div class="toggle on" id="lockEnabled" onclick="tog(this)"></div></div>
   <div class="sw"><span>설정·앱 설치 화면도 잠금</span><div class="toggle on" id="lockSettings" onclick="tog(this)"></div></div>
   <div class="sw"><span>숙제 끝내면 바로 잠금 해제</span><div class="toggle on" id="autoUnlock" onclick="tog(this)"></div></div>
+  <div class="sw"><span>잠금 중 카톡·메신저 알림 숨기기 <small style="color:#888">(전화는 통과)</small></span><div class="toggle on" id="blockPopups" onclick="tog(this)"></div></div>
+  <div class="sw"><span>복습 베끼기 방지 <small style="color:#888">(글자 섞기·복사 금지)</small></span><div class="toggle on" id="reviewAntiCheat" onclick="tog(this)"></div></div>
+  <div class="sw"><span>숙제 후 틀린 문제 다시 확인</span><div class="toggle on" id="mustCheckWrong" onclick="tog(this)"></div></div>
 </div>
 
 <div class="card">
@@ -225,7 +228,7 @@ function fill(c){
   if(c.mathCount!=null)m.value=c.mathCount; if(c.engCount!=null)e.value=c.engCount; if(c.dictCount!=null)d.value=c.dictCount;
   if(c.remindMinute!=null)remind.value=min2t(c.remindMinute); if(c.checkMinute!=null)check.value=min2t(c.checkMinute);
   if(c.englishWriteRatio!=null)writeRatio.value=c.englishWriteRatio;
-  setTog("lockEnabled",c.lockEnabled); setTog("lockSettings",c.lockSettings); setTog("autoUnlock",c.autoUnlock);
+  setTog("lockEnabled",c.lockEnabled); setTog("lockSettings",c.lockSettings); setTog("autoUnlock",c.autoUnlock); setTog("blockPopups",c.blockPopups!==false); setTog("reviewAntiCheat",c.reviewAntiCheat!==false); setTog("mustCheckWrong",c.mustCheckWrong!==false);
   setTog("autoLevel",c.autoLevel); setTog("readAloud",c.readAloud);
   if(c.customWords) customWords.value=c.customWords.join("\n");
   quiets=(c.quietTimes||[]).map(q=>({start:q.start,end:q.end,days:q.days})); renderQuiets();
@@ -240,7 +243,7 @@ async function save(){
   const cfg={ updatedAt:Date.now(), grade:gradeSel, mathUnit:parseInt(mathUnit.value), passScore:+passScore.value, level:levelSel,
     mathCount:+m.value, engCount:+e.value, dictCount:+d.value,
     remindMinute:t2min(remind.value), checkMinute:t2min(check.value),
-    lockEnabled:on("lockEnabled"), lockSettings:on("lockSettings"), autoUnlock:on("autoUnlock"),
+    lockEnabled:on("lockEnabled"), lockSettings:on("lockSettings"), autoUnlock:on("autoUnlock"), blockPopups:on("blockPopups"), reviewAntiCheat:on("reviewAntiCheat"), mustCheckWrong:on("mustCheckWrong"),
     englishWriteFromGrade:writeFromSel, englishWriteRatio:+writeRatio.value,
     problemGrade:probGradeSel, autoLevel:on("autoLevel"), readAloud:on("readAloud"),
     quietTimes:quiets, customWords:customWords.value.split("\n").map(s=>s.trim()).filter(Boolean) };
