@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797160456321,
+  "updatedAt": 1797200701184,
   "grade": 6,
   "mathUnit": -1,
   "passScore": 90,
@@ -7,8 +7,8 @@
   "mathCount": 20,
   "engCount": 20,
   "dictCount": 20,
-  "remindMinute": 1050,
-  "checkMinute": 1110,
+  "remindMinute": 1020,
+  "checkMinute": 1050,
   "lockEnabled": true,
   "lockSettings": true,
   "autoUnlock": true,
