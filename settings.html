@@ -210,9 +210,14 @@ function renderQuiets(){ const box=document.getElementById("quiets"); box.innerH
 function esc(s){ return (s||"").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function addAlarm(min=420,label="빨리 일어나! 학교 가야지~ 안 일어나면 아빠 엄마한테 연락한다!",days=[1,2,3,4,5],enabled=true){ alarms.push({minute:min,label:label,days:days.slice(),enabled:enabled}); renderAlarms(); }
 function toggleAlarmDay(idx,iso){ const a=alarms[idx]; const p=a.days.indexOf(iso); if(p>=0)a.days.splice(p,1); else a.days.push(iso); renderAlarms(); }
+function setAlarmTime(idx){ const pm=document.getElementById('am'+idx).value==='오후'; const h=parseInt(document.getElementById('hh'+idx).value)||12; const m=parseInt(document.getElementById('mm'+idx).value)||0; alarms[idx].minute=((h%12)+(pm?12:0))*60+m; }
 function renderAlarms(){ const box=document.getElementById("alarms"); box.innerHTML="";
   alarms.forEach((a,idx)=>{ const el=document.createElement("div"); el.className="qt";
-    el.innerHTML='<div class="row"><input type="time" value="'+min2t(a.minute)+'" onchange="alarms['+idx+'].minute=t2min(this.value)">'+
+    let h24=Math.floor(a.minute/60), mm=a.minute%60, pm=h24>=12, h12=h24%12; if(h12===0)h12=12;
+    const amSel='<select id="am'+idx+'" onchange="setAlarmTime('+idx+')"><option'+(!pm?' selected':'')+'>오전</option><option'+(pm?' selected':'')+'>오후</option></select>';
+    let hopt=''; for(let v=1;v<=12;v++)hopt+='<option'+(v===h12?' selected':'')+'>'+v+'</option>';
+    let mopt=''; for(let v=0;v<60;v++)mopt+='<option'+(v===mm?' selected':'')+'>'+String(v).padStart(2,"0")+'</option>';
+    el.innerHTML='<div class="row" style="flex-wrap:wrap;gap:4px;align-items:center">'+amSel+' <select id="hh'+idx+'" onchange="setAlarmTime('+idx+')">'+hopt+'</select> 시 <select id="mm'+idx+'" onchange="setAlarmTime('+idx+')">'+mopt+'</select> 분'+
       ' <label style="font-size:14px;margin-left:8px"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="alarms['+idx+'].enabled=this.checked"> 켜기</label>'+
       '<button class="del" onclick="alarms.splice('+idx+',1);renderAlarms()">🗑</button></div>'+
       '<input type="text" style="width:100%;margin-top:6px;box-sizing:border-box" value="'+esc(a.label)+'" onchange="alarms['+idx+'].label=this.value" placeholder="문구 (음성으로 읽어줘요)">'+
