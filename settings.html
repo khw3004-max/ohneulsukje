@@ -126,6 +126,19 @@
 </div>
 
 <div class="card">
+  <div class="title">⏰ 기상 알람</div>
+  <div class="hint">정한 시간에 나팔소리 🎺 로 깨워요. 소리는 무음·방해금지도 뚫고 울려요. 암산 문제를 풀어야 꺼지고, 5분 안에 안 끄면 부모님께 문자가 가요. (요일은 평일 기본)</div>
+  <label>끄기용 암산 개수 <small style="color:#888">(0~10 · 0이면 문제 없이 버튼으로 끔)</small></label>
+  <input type="number" id="alarmMath" min="0" max="10" value="2">
+  <label>알람 볼륨 <small style="color:#888">(% · 강제로 이 크기로 울림)</small></label>
+  <input type="number" id="alarmVol" min="0" max="100" value="100">
+  <label>안 끄면 부모님께 문자 <small style="color:#888">(분 · 0이면 안 보냄)</small></label>
+  <input type="number" id="alarmEsc" min="0" max="60" value="5">
+  <div id="alarms" style="margin-top:8px"></div>
+  <button class="chip" onclick="addAlarm()">＋ 알람 추가</button>
+</div>
+
+<div class="card">
   <div class="title">받아쓰기 단어 추가</div>
   <div class="hint">한 줄에 하나씩 적어요. (예: 우리 집 강아지)</div>
   <textarea id="customWords" placeholder="낱말이나 짧은 문장을 한 줄에 하나씩"></textarea>
@@ -136,7 +149,7 @@
 <script>
 const OWNER="khw3004-max", REPO="ohneulsukje", BRANCH="main";
 const DAYS=["월","화","수","목","금","토","일"];
-let byDayOn=false, curDay=1, dayData={}, quiets=[], gradeSel=1, levelSel=1, writeFromSel=4, probGradeSel=0;
+let byDayOn=false, curDay=1, dayData={}, quiets=[], alarms=[], gradeSel=1, levelSel=1, writeFromSel=4, probGradeSel=0;
 let slot="big";
 function PATH(){ return "config_"+slot+".json"; }
 function slotName(){ return {big:"큰딸",little:"작은딸"}[slot]||(slot+"번"); }
@@ -194,6 +207,17 @@ function renderQuiets(){ const box=document.getElementById("quiets"); box.innerH
       '<button class="del" onclick="quiets.splice('+idx+',1);renderQuiets()">🗑</button></div>'+
       '<div class="chips" style="margin-top:6px">'+DAYS.map((nm,i)=>'<div class="chip'+((q.days>>i&1)?" on":"")+'" onclick="quiets['+idx+'].days^=(1<<'+i+');renderQuiets()">'+nm+'</div>').join("")+'</div>';
     box.appendChild(d); }); }
+function esc(s){ return (s||"").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function addAlarm(min=420,label="빨리 일어나! 학교 가야지~ 안 일어나면 아빠 엄마한테 연락한다!",days=[1,2,3,4,5],enabled=true){ alarms.push({minute:min,label:label,days:days.slice(),enabled:enabled}); renderAlarms(); }
+function toggleAlarmDay(idx,iso){ const a=alarms[idx]; const p=a.days.indexOf(iso); if(p>=0)a.days.splice(p,1); else a.days.push(iso); renderAlarms(); }
+function renderAlarms(){ const box=document.getElementById("alarms"); box.innerHTML="";
+  alarms.forEach((a,idx)=>{ const el=document.createElement("div"); el.className="qt";
+    el.innerHTML='<div class="row"><input type="time" value="'+min2t(a.minute)+'" onchange="alarms['+idx+'].minute=t2min(this.value)">'+
+      ' <label style="font-size:14px;margin-left:8px"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="alarms['+idx+'].enabled=this.checked"> 켜기</label>'+
+      '<button class="del" onclick="alarms.splice('+idx+',1);renderAlarms()">🗑</button></div>'+
+      '<input type="text" style="width:100%;margin-top:6px;box-sizing:border-box" value="'+esc(a.label)+'" onchange="alarms['+idx+'].label=this.value" placeholder="문구 (음성으로 읽어줘요)">'+
+      '<div class="chips" style="margin-top:6px">'+DAYS.map((nm,i)=>{const iso=i+1;return '<div class="chip'+(a.days.indexOf(iso)>=0?" on":"")+'" onclick="toggleAlarmDay('+idx+','+iso+')">'+nm+'</div>';}).join("")+'</div>';
+    box.appendChild(el); }); }
 function min2t(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
 function t2min(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
 
@@ -232,6 +256,8 @@ function fill(c){
   setTog("autoLevel",c.autoLevel); setTog("readAloud",c.readAloud);
   if(c.customWords) customWords.value=c.customWords.join("\n");
   quiets=(c.quietTimes||[]).map(q=>({start:q.start,end:q.end,days:q.days})); renderQuiets();
+  if(c.alarmMathCount!=null)alarmMath.value=c.alarmMathCount; if(c.alarmVolume!=null)alarmVol.value=c.alarmVolume; if(c.alarmEscalateMinutes!=null)alarmEsc.value=c.alarmEscalateMinutes;
+  alarms=(c.alarms||[]).map(a=>({minute:a.minute,label:a.label||"",days:(a.days||[]).slice(),enabled:a.enabled!==false})); renderAlarms();
   if(c.dayAmounts && Object.keys(c.dayAmounts).length){ dayData={}; for(const k in c.dayAmounts){ const a=c.dayAmounts[k]; const o={math:a.math,eng:a.eng,dict:a.dict}; if(a.level!=null)o.level=a.level; if(a.writeRatio!=null)o.writeRatio=a.writeRatio; dayData[+k]=o; } byDayOn=false; toggleByDay(); }
   rebuild();
 }
@@ -246,7 +272,8 @@ async function save(){
     lockEnabled:on("lockEnabled"), lockSettings:on("lockSettings"), autoUnlock:on("autoUnlock"), blockPopups:on("blockPopups"), reviewAntiCheat:on("reviewAntiCheat"), mustCheckWrong:on("mustCheckWrong"),
     englishWriteFromGrade:writeFromSel, englishWriteRatio:+writeRatio.value,
     problemGrade:probGradeSel, autoLevel:on("autoLevel"), readAloud:on("readAloud"),
-    quietTimes:quiets, customWords:customWords.value.split("\n").map(s=>s.trim()).filter(Boolean) };
+    quietTimes:quiets, customWords:customWords.value.split("\n").map(s=>s.trim()).filter(Boolean),
+    alarms:alarms, alarmMathCount:Math.max(0,Math.min(10,parseInt(alarmMath.value)||0)), alarmVolume:Math.max(0,Math.min(100,parseInt(alarmVol.value)||100)), alarmEscalateMinutes:Math.max(0,Math.min(60,parseInt(alarmEsc.value)||0)) };
   if(byDayOn){ const dm={}; for(let i=1;i<=7;i++){ const a=dayData[i]||{math:0,eng:0,dict:0}; const o={math:a.math,eng:a.eng,dict:a.dict}; if(a.level!=null)o.level=a.level; if(a.writeRatio!=null)o.writeRatio=a.writeRatio; dm[i]=o; } cfg.dayAmounts=dm; }
   else cfg.dayAmounts=null;
   saveBtn.disabled=true; msg.innerHTML='<div class="msg">보내는 중…</div>';
