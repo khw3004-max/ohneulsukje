@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797253454792,
+  "updatedAt": 1797253559350,
   "grade": 5,
   "mathUnit": -1,
   "passScore": 90,
@@ -24,19 +24,7 @@
   "customWords": [],
   "alarms": [
     {
-      "minute": 420,
-      "label": "빨리 일어나! 학교 가야지~ 안 일어나면 아빠 엄마한테 연락한다!",
-      "days": [
-        1,
-        2,
-        3,
-        4,
-        5
-      ],
-      "enabled": true
-    },
-    {
-      "minute": 420,
+      "minute": 1327,
       "label": "빨리 일어나! 학교 가야지~ 안 일어나면 아빠 엄마한테 연락한다!",
       "days": [
         1,
